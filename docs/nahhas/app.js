@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.22'}catch(e){return '0.442.22'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.23'}catch(e){return '0.442.23'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -19329,6 +19329,10 @@ window.srvSelfCheck=async()=>{const b=document.getElementById('srv-report');if(!
  b.innerHTML='<div class=panel><h4>نتيجة الفحص الشامل</h4>'+L.join('<br>')+'<p><b>'+(bad?'توجد مشكلة: '+bad:'سليم')+'</b></p></div>';
 };
 
+/* ===== 0.442.23: شاشة «مش لاقي الخادم» لو الواجهة فتحت وعنوان الخادم غلط ===== */
+window.srvNoConn=()=>{try{if(document.getElementById('nh-noconn'))return;const d=document.createElement('div');d.id='nh-noconn';d.style.cssText='position:fixed;inset:0;background:#f5f7fa;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Tahoma';
+ d.innerHTML='<div style="background:#fff;border-radius:14px;padding:28px;max-width:440px;text-align:center;box-shadow:0 6px 24px #0002"><h2>لا يوجد اتصال بالخادم</h2><p>تأكد أن جهاز الخادم يعمل وأن الجهاز على نفس الشبكة، ثم اضغط «إعادة المحاولة».</p><button onclick="location.reload()" style="font-size:16px;padding:10px 22px;border:0;border-radius:8px;background:#1a73e8;color:#fff">إعادة المحاولة</button></div>';document.body.appendChild(d)}catch(e){}};
+setTimeout(async()=>{try{if(!/^https?:/.test(location.protocol))return;if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;if(localStorage.getItem('nh.demo')==='1')return;const r=await fetch('/api/hello',{cache:'no-store'});if(!r.ok)srvNoConn()}catch(e){try{if(localStorage.getItem('nh.demo')!=='1')srvNoConn()}catch(_){}}},2500);
 const INS_CATS=['عيادات','تحاليل','أشعة','عمليات','إقامة','طوارئ','أدوية','أخرى'];
 const insPol=py=>(py&&py.pol)||{};
 function insCatOf(s,it){const nm=typeof it==='string'?it:((it&&it.name)||'');const sv=(it&&typeof it==='object'&&it.sid)?(s.services||[]).find(x=>+x.id===+it.sid):(s.services||[]).find(x=>x&&x.name===nm);

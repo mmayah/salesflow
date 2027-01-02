@@ -1,0 +1,8 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مش لاقي الخادم</title>
+<body style="font-family:Segoe UI,Tahoma;background:#f5f7fa;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+<div style="background:#fff;border-radius:14px;padding:28px;max-width:460px;text-align:center;box-shadow:0 6px 24px #0002">
+<h2>مش لاقي الخادم</h2><p>تأكد إن جهاز الخادم شغال وإن الجهاز على نفس الشبكة، ثم اضغط «دوّر تاني».</p>
+<button onclick="location.reload()" style="font-size:16px;padding:10px 22px;border:0;border-radius:8px;background:#1a73e8;color:#fff">دوّر تاني</button>
+<p style="margin-top:16px"><input id=u placeholder="أو اكتب العنوان يدويًا: 192.168.1.10:8080" style="width:70%;padding:8px;border:1px solid #ccc;border-radius:6px"> <button onclick="go()" style="padding:8px 14px">فتح</button></p>
+<script>function go(){var v=document.getElementById('u').value.trim();if(!v)return;if(!/^https?:\/\//.test(v))v='http://'+v;location.href=v}</script>
+</div></body></html>
