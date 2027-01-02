@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.25'}catch(e){return '0.442.25'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.27'}catch(e){return '0.442.27'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -23828,10 +23828,10 @@ let _updInfo=null;
 function fmtSize(b){const n=+b||0;if(!n)return '—';const mb=n/1048576;return (mb>=10?mb.toFixed(1):mb.toFixed(2)).replace(/\.0+$/,'')+' ميجا ('+n.toLocaleString('en-US')+' بايت)'}
 window.updCheck=async()=>{
  const box=document.getElementById('upd-res');if(!box)return;
- box.innerHTML='<span class=hint>بيدور على تحديث…</span>';
+ box.innerHTML='<span class=hint>جارٍ التحقق…</span>';
  let r=null;
  try{
-  if(updIsServer())r=await NH.updateCheck();
+  if(updIsServer()){r=await NH.updateCheck();if(r&&r.ok===false&&!r.code)r.code='srv';}
   else{const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
    if(!res.ok)throw new Error('HTTP '+res.status);
    const j=await res.json();
@@ -25334,14 +25334,14 @@ if ('serviceWorker' in navigator) {
    الآن: فهرس كروت + بحث، وكل قسم في شاشته لوحده مع زر رجوع.
    المحتوى نفسه ما تغيّرش — بنقسّم نفس الـHTML الذي بترجّعه VSettingsAll على الأقسام. */
 const SET_CATS=[
- {k:'org',   i:'🏥', t:'المنشأة والهوية',      d:'اسم المستشفى، العنوان، بيانات الفاتورة، وشكل البرنامج'},
- {k:'users', i:'👥', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
- {k:'dept',  i:'🏢', t:'الأقسام والعيادات',     d:'العيادات، الأطباء، الأقسام والأسرّة، غرف العمليات'},
- {k:'price', i:'💵', t:'الأسعار والخدمات',      d:'الخدمات، الأقسام، بنود المصروفات، الضريبة، الحسابات'},
- {k:'backup',i:'💾', t:'النسخ الاحتياطي والخادم', d:'النسخة اليومية، الذاكرة USB، الإيميل، التشفير، الاسترجاع'},
- {k:'dev',   i:'🛠', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
- {k:'ops',   i:'🩺', t:'الصحة والتنبيهات',      d:'حالة الخادم، التنبيهات، وقفل الشاشة عند عدم الاستخدام'},
- {k:'more',  i:'⚙️', t:'إعدادات أخرى',          d:'التنبيهات وباقي الإعدادات'}
+ {k:'org',   i:'🏥', s:'الهوية', t:'المنشأة والهوية',      d:'اسم المستشفى، العنوان، بيانات الفاتورة، وشكل البرنامج'},
+ {k:'users', i:'👥', s:'المستخدمون', t:'المستخدمون والصلاحيات', d:'الحسابات، الأدوار، وصلاحيات مخصّصة'},
+ {k:'dept',  i:'🏢', s:'الأقسام', t:'الأقسام والعيادات',     d:'العيادات، الأطباء، الأقسام والأسرّة، غرف العمليات'},
+ {k:'price', i:'💵', s:'الأسعار', t:'الأسعار والخدمات',      d:'الخدمات، الأقسام، بنود المصروفات، الضريبة، الحسابات'},
+ {k:'backup',i:'💾', s:'النسخ والبرنامج', t:'النسخ الاحتياطي والخادم', d:'النسخة اليومية، الذاكرة USB، الإيميل، التشفير، الاسترجاع'},
+ {k:'dev',   i:'🛠', s:'البرنامج', t:'المطور والبرنامج',       d:'التحديث، التشغيل مع الويندوز، مكان البيانات، الموديولات، الأجهزة'},
+ {k:'ops',   i:'🩺', s:'التنبيهات', t:'الصحة والتنبيهات',      d:'حالة الخادم، التنبيهات، وقفل الشاشة عند عدم الاستخدام'},
+ {k:'more',  i:'⚙️', s:'أخرى', t:'إعدادات أخرى',          d:'التنبيهات وباقي الإعدادات'}
 ];
 const SET_MAP=[
  ['بيانات المستشفى','org'],['شكل البرنامج','org'],
@@ -25383,6 +25383,7 @@ function setChunks(){
     if(t){ for(const [name,cat] of SET_MAP){ if(t.indexOf(name)===0){k=cat;break} } }
     (out[k]=out[k]||[]).push(ch);
   }
+  try{ if(out.backup&&out.backup.length>1){ const i=out.backup.findIndex(ch=>/النسخة المحلية اليومية/.test(setTitleOf(ch))); if(i>0){ const x=out.backup.splice(i,1)[0]; out.backup.unshift(x); } } }catch(e){}
   _SC_CACHE={at:Date.now(),parts:out};
   return out;
 }
@@ -25444,7 +25445,7 @@ window.loadBkSched=async()=>{
  if(!r||!r.ok){box.innerHTML='<p class=hint>لا أستطيع قراءة الجدول الآن.</p>';return}
  const c=r.sched||{},h=r.hourly||{},m=r.mail||{},d=r.daily||{},dir=r.dir||{};
  const t=x=>x?String(x).slice(0,16).replace('T',' '):'—';
- const bad=dir.ok===false;
+ const bad=dir.ok===false; window.__nhBkNeed=!!(bad||!dir.path||!dir.ok&&dir.err);
  box.innerHTML=(bad?'<div class=warnbox style="margin-bottom:8px">⚠ '+esc(dir.err||'المسار غير موجود')+'</div>':'')
   +'<table class=ptbl><tr><th>النوع</th><th>آخر نسخة</th><th>الحالة</th></tr>'
   +'<tr><td>ساعية (آخر '+esc(c.hKeep||24)+')</td><td><small>'+esc(t(h.at))+'</small></td><td>'+esc(h.ok===false?('فشل: '+(h.err||'')):(h.file?'✓ '+h.file:'لم يُنشأ بعد'))+'</td></tr>'
@@ -25686,7 +25687,7 @@ function VSettings(){
    +'<div class=devcard-t><b>🔐 GAMA SOLUTIONS</b><span class=hint>الإيميل والسحابة والخادم والتحديث والتشفير والنسخ</span></div>'
    +'<button class="add sm" onclick="go(\'devset\')">افتح إعدادات المطور</button></div>'):'';
   /* 0.36.217: شريط تبويبات فوق — نفس مجموعات الإعدادات بترتيب أوضح، وكل تاب يفتح شاشته لوحده */
-  const _tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev')).map(c=>[c.k,c.t]);
+  const _tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev')).map(c=>[c.k,c.s||c.t]);
   const tabbar='<div class=settabs noprint>'+_tabs.map(([k,t])=>'<button class=settab onclick="go(\'settings-'+k+'\')">'+esc(t)+'</button>').join('')+'</div>';
   /* 0.36.217: التبويبات هي التنقّل الوحيد، وأول تبويب يفتح تلقائي (لا يوجد شاشة بيضا) */
   const _first=_tabs.length?_tabs[0][0]:'org';
@@ -25749,12 +25750,20 @@ window.setFilter=function(v){
   if(res)res.innerHTML=hits||'<div class=panel><p class=hint>لا يوجد إعداد بهذا الاسم. جرّب كلمة أخرى.</p></div>';
 };
 /* 0.36.217: شريط التبويبات — التبويب المفتوح متعلّم بلون البراند */
+/* 0.442.26: علامة صغيرة على التبويب اللي فيه إعداد محتاج انتباه (مكان النسخة غير مضبوط أو آخر نسخة فشلت) */
+function setTabNeed(k){
+ try{
+  if(k==='backup'){ if(window.__nhBkNeed)return true; return false; }
+  if(k==='ops'){ const v=window.__nhHealth; if(v&&v.alerts&&v.alerts.length)return true; return false; }
+ }catch(e){}
+ return false;
+}
 function setTabsBar(active){
  const tabs=SET_CATS.filter(c=>isDevU()||(c.k!=='backup'&&c.k!=='dev'));
  /* 0.36.222: هيدر الصفحة + شريط تبويبات مقسوم بالتساوي + بحث 320 على نفس السطر + لينك «كل الإعدادات» على الشمال */
  return '<div class=sethead><h1 class=settitle>⚙ الإعدادات</h1><p class=setsub>كل إعدادات البرنامج — التعديلات تُحفظ بالزر أدناه <span class=cfgchip style="margin-inline-start:6px">عام — لكل الأجهزة</span></p></div>'
   +'<div class=setbar>'
-   +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.t)+'</button>').join('')+'</div>'
+   +'<div class=settabs>'+tabs.map(c=>'<button class="settab'+(c.k===active?' on':'')+'" title="'+esc(c.t)+'" aria-label="'+esc(c.t)+'" onclick="go(\'settings-'+c.k+'\')">'+esc(c.s||c.t)+(setTabNeed(c.k)?'<span class=setdot title="إعداد يحتاج انتباهك"></span>':'')+'</button>').join('')+'</div>'
    +'<div class=setsearch><input id=setq placeholder="🔍 ابحث في الإعدادات…" oninput="setFilter(this.value)" autocomplete=off></div>'
    +'<button class=setall-link onclick="go(\'settings-all\')">عرض كل الإعدادات في صفحة واحدة</button>'
   +'</div>'

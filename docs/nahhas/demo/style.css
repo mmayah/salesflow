@@ -1938,9 +1938,13 @@ html[data-dark="1"]{--muted:#a8b4c8}
 .setsub{font-size:13px;color:var(--muted);margin:0}
 .setbar{display:flex;align-items:center;gap:10px;margin:0 0 16px;flex-wrap:wrap}
 .settabs{display:flex;flex:1 1 520px;gap:0;background:var(--surface2);border:1px solid var(--line);border-radius:11px;overflow:hidden;flex-wrap:wrap;margin:0}
-.settabs .settab{flex:1 1 0;min-width:96px;border:0;border-radius:0;background:transparent;color:var(--text);padding:9px 8px;font-size:13px;font-weight:700;text-align:center;white-space:nowrap}
+.settabs{flex-wrap:wrap;gap:6px;background:transparent;border:0;overflow:visible;padding:0}
+.settabs .settab{position:relative;flex:0 1 auto;min-width:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);padding:10px 16px;font-size:14px;font-weight:600;text-align:center;white-space:nowrap;line-height:1.2;min-height:42px;display:inline-flex;align-items:center;gap:6px}
 .settabs .settab+.settab{border-inline-start:1px solid var(--line)}
-.settabs .settab.on{background:var(--brand);color:#fff}
+.settabs .settab:hover{background:#eef4ff;border-color:var(--brand)}
+.settabs .settab.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.25)}
+.setdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 2px #fff}
+.settabs .settab.on .setdot{box-shadow:0 0 0 2px var(--brand)}
 .setsearch{margin:0;flex:0 0 320px;max-width:320px}
 .setsearch input{width:320px;max-width:100%;padding:9px 12px;border-radius:11px;border:1px solid var(--line);font:inherit;font-size:13px;background:#fff}
 .setall-link{background:none;border:0;color:var(--brand);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:6px 2px;white-space:nowrap}
@@ -1969,8 +1973,9 @@ html[data-dark="1"]{--muted:#a8b4c8}
 
 /* 0.36.222: التبويبات على الموبايل بتمرر أفقيًا بدل ما تتزاحم */
 @media (max-width:900px){
- .settabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
- .settabs .settab{flex:0 0 auto;min-width:auto;padding:9px 13px}
+ .settabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:4px}
+ .settabs .settab{flex:0 0 auto;min-width:auto;padding:11px 16px;font-size:14px;min-height:44px;scroll-snap-align:start}
+ .settabs .settab+.settab{border-inline-start:1px solid var(--line)}
 }
 
 /* 0.36.222: شيب واحد صغير تحت عنوان الصفحة + تلاشي على أطراف شريط التبويبات على الموبايل */

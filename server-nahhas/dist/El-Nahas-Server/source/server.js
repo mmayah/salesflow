@@ -3348,8 +3348,9 @@ async function handleApi(req, res, url) {
       st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'updateCheck', APP_VER + ' -> ' + info.latest);
       return send(res, 200, Object.assign({ ok: true }, info));
     } catch (e) {
-      log('update check failed:', e.message);
-      return send(res, 200, { ok: false, code: (e && e.code) || 'unknown', tags: (e && e.tags) || null, error: 'لا أعرف يتحقق من التحديث: ' + e.message });
+      log('update check failed: url=' + ((e && e.url) || '') + ' code=' + ((e && e.code) || 'unknown') + ' ms=' + ((e && e.ms) || '') + ' err=' + e.message);
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'updateCheckFail', ((e && e.code) || 'unknown') + ' ' + ((e && e.url) || '') + ' ' + ((e && e.ms) || '') + 'ms ' + e.message); } catch (_) { }
+      return send(res, 200, { ok: false, code: (e && e.code) || 'unknown', url: (e && e.url) || '', ms: (e && e.ms) || 0, tries: (e && e.tries) || [], tags: (e && e.tags) || null, error: 'لا أعرف يتحقق من التحديث: ' + e.message });
     }
   }
 

@@ -950,7 +950,7 @@
     /* 0.10.0 — تحديث البرنامج */
     hello: async function () { return await req('/api/hello', { timeout: 6000 }); },
     updateCheck: async function () {
-      try { return await req('/api/update/check', { method: 'POST', body: '{}', timeout: 30000 }); }
+      try { return await req('/api/update/check', { method: 'POST', body: '{}', timeout: 45000 }); }
       catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; }
     },
     updateInfo: async function () { try { return await req('/api/update/info', { timeout: 20000 }); } catch (e) { return { ok: false, error: (e && e.message) || 'خطأ' }; } },
