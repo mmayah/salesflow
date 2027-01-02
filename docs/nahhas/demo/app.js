@@ -2,7 +2,7 @@
    نفس أسلوب برامج المستخدم الأخرى: يشتغل أوفلاين، بيانات على الجهاز، ومستخدمين وصلاحيات محلية. */
 const KEY='nahhas.v1.demo';
 /* 0.36.400: رقم النسخة الظاهر مصدره واحد — index.html يحقنه، فلا يبقى فوتر بإصدار قديم */
-const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.29'}catch(e){return '0.442.29'}})();
+const APP_VER=(function(){try{return String(window.__NH_VER||'')||'0.442.30'}catch(e){return '0.442.30'}})();
 /* 0.36.414: وضع المراجعة — تعريف مرفوع في أول الملف.
    كان معرّفًا قرب نهاية app.js، فأي شاشة تُرسم قبل وصول التنفيذ إليه (ملف app.js قديم أو ناقص في كاش
    المتصفح، أو إقلاع توقف في المنتصف بسبب بيانات محلية قديمة) كانت ترمي «reviewMode is not defined»
@@ -65,9 +65,9 @@ const NOWT=()=>{const d=demoNow()||new Date();return pad2(d.getHours())+RLM+':'+
 const nowISO=()=>{try{const d=demoNow()||new Date();return d.toISOString()}catch(e){return new Date().toISOString()}};
 /* 0.36.420: صيغة وقت واحدة في كل البرنامج — 12 ساعة مع ص/م. كان سطر التسجيل يعرض ص/م
    وسطر الملف الإداري يعرض الساعة 24 بلا ص/م، فنفس الشاشة بصيغتين. */
-const LRI='\u2066',PDI='\u2069';   /* 0.442.29: عزل القيم الرقمية والوقت في اتجاه LTR */
+const LRI='\u2066',PDI='\u2069';   /* 0.442.30: عزل القيم الرقمية والوقت في اتجاه LTR */
 const isoLtr=x=>LRI+String(x==null?'':x)+PDI;
-/* 0.442.29: تاريخ ووقت موحّد: «2 يناير 2027 · 4:50 م» — أرقام إنجليزية معزولة LTR */
+/* 0.442.30: تاريخ ووقت موحّد: «2 يناير 2027 · 4:50 م» — أرقام إنجليزية معزولة LTR */
 const fdt=v=>{if(!v)return '—';const d=(v instanceof Date)?v:new Date(v);if(isNaN(d.getTime()))return isoLtr(String(v));
  return fdate(localDayISO(d))+' · '+hhmmAr(pad2(d.getHours())+':'+pad2(d.getMinutes()))};
 const hhmmAr=v=>{let t=String(v==null?'':v).replace(/[\u200E\u200F\u061C]/g,'').trim();const mi=/^\d{4}-\d{2}-\d{2}[T ](\d{2}):(\d{2})/.exec(t);if(mi){const d=new Date(t);if(!isNaN(d.getTime()))t=pad2(d.getHours())+':'+pad2(d.getMinutes());else t=mi[1]+':'+mi[2]}const m=/^(\d{1,2}):(\d{2})/.exec(t);
@@ -1043,6 +1043,7 @@ const PRINT={
   if(o.totals&&o.totals.length)h+='<div class=inv-tot>'+o.totals.map(t=>'<div class="'+(t.grand?'grand':'')+'"><span>'+esc(t.k)+'</span><b>'+_N(t.v)+'</b></div>').join('')+'</div>';
   if(o.after)h+=o.after;
   if(o.note)h+='<div class=inv-note>'+esc(o.note)+'</div>';
+  if(o.noteHtml)h+='<div class=inv-note>'+o.noteHtml+'</div>';
   if(o.signs&&o.signs.length)h+='<div class=inv-sign>'+o.signs.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
   h+='<div class=doc-foot><span>'+esc(o.foot?o.foot:('طُبع بواسطة '+(u.name||u.u||'')))+'</span>'
    +'<span class=doc-foot-when dir=ltr style="white-space:nowrap;margin-inline-start:6px;unicode-bidi:isolate">'+esc(when)+'</span></div>';
@@ -2190,7 +2191,7 @@ function occCloseRec(s,o,why,by){
 function occHours(o){try{const f=new Date(o.fromISO).getTime(),t=o.toISO?new Date(o.toISO).getTime():Date.now();
  if(!f||isNaN(f)||!t||isNaN(t)||t<f)return 0;return (t-f)/3600000}catch(e){return 0}}
 const admKindOf=a=>a&&a.kind==='day'?'day':'night';
-/* 0.442.29: تاريخ دخول الإقامة من أي مصدر متاح، وقيمة آمنة للمطبوعات (ممنوع undefined/null/NaN) */
+/* 0.442.30: تاريخ دخول الإقامة من أي مصدر متاح، وقيمة آمنة للمطبوعات (ممنوع undefined/null/NaN) */
 function safe(x,fb){const v=String(x==null?'':x).trim();if(!v||v==='undefined'||v==='null'||v==='NaN')return (fb==null?'—':fb);return v}
 function admDateIn(a){if(!a)return TODAY();const x=String(a.dateIn||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(x))return x;
  const y=String(a.atInISO||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(y))return y;
@@ -3050,7 +3051,7 @@ window.erSave=e=>{e.preventDefault();if(!erCanNew())return warn('تسجيل حا
  c.no=String(c.id);s.er.push(c);save(s);go('er-'+c.id);toast('تم تسجيل الحالة');
  if(anon)setTimeout(()=>{try{warn('مريض طوارئ بدون بيانات — كمّل الاسم والتليفون أول ما تتوفر. الحالة لن تُغلق من غيرها.','تنبيه للاستقبال')}catch(e){}},400)};
 
-/* 0.442.29: الملف الإداري مكتمل فقط لو فيه اسم (أو رقم مؤقت للطوارئ) وتليفون */
+/* 0.442.30: الملف الإداري مكتمل فقط لو فيه اسم (أو رقم مؤقت للطوارئ) وتليفون */
 function erFileDone(c){if(!c)return false;const nm=String(c.name||'').trim();const ph=String(c.phone||'').trim();return !!(nm&&ph)}
 function erDocRole(){try{const r=String((curUser()||{}).role||'');return r==='doctor'||r==='erDoctor'||r==='admin'||r==='dev'}catch(e){return false}}
 function VErCase(id){const s=store(),c=(s.er||[]).find(x=>x.id===id);
@@ -4214,7 +4215,7 @@ window.orderSave=e=>{e.preventDefault();if(!canAct('orderAdd'))return noPerm('or
  go(_er?('er-'+_er):('order-'+o.id));
  toast(_v?('تم حفظ الطلب وأُضيف على فاتورة '+_v.no):'تم حفظ الطلب')};
 
-/* ===== 0.442.29: وحدة معمل — بنود لكل تحليل، مدى مرجعي، تقييم تلقائي، تنبيه القيم الحرجة ===== */
+/* ===== 0.442.30: وحدة معمل — بنود لكل تحليل، مدى مرجعي، تقييم تلقائي، تنبيه القيم الحرجة ===== */
 /* كل بند: [الكود, الاسم العربي, الوحدة, من, إلى, حد حرج أدنى, حد حرج أعلى, النوع] — النوع: num | pos | text */
 const LAB_PRESETS={
  'صورة دم كاملة':[['hgb','الهيموجلوبين','g/dL',13,17,7,20,'num'],['wbc','كريات الدم البيضاء','×10³/µL',4,11,2,30,'num'],['plt','الصفائح الدموية','×10³/µL',150,450,50,1000,'num'],['hct','الهيماتوكريت','%',40,50,25,60,'num'],['mcv','حجم الكرية المتوسط','fL',80,100,60,120,'num'],['mch','هيموجلوبين الكرية','pg',27,33,20,38,'num'],['mchc','تركيز الهيموجلوبين','g/dL',32,36,28,40,'num'],['neut','العدلات','%',40,70,10,90,'num'],['lymph','اللمفاويات','%',20,40,5,80,'num']],
@@ -4257,7 +4258,7 @@ function labFlagHtml(f){const x=LABFLAG[f];if(!x)return '';return '<b style="col
 function labParamInputs(o,ix,item){
  const s=store();const defs=labParamDefs(s,item.name);if(!defs)return null;
  const saved={};(item.params||[]).forEach(p=>saved[p.code]=p.val);
- /* 0.442.29: آخر نتيجة لنفس البند لهذا المريض من طلب أقدم — للمقارنة */
+ /* 0.442.30: آخر نتيجة لنفس البند لهذا المريض من طلب أقدم — للمقارنة */
  const prev={};
  try{const pid=+o.patient;(s.orders||[]).filter(x=>+x.id!==+o.id&&+x.patient===pid&&String(x.kind||'')==='lab').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).forEach(po=>{(po.items||[]).forEach(it=>{(it.params||[]).forEach(pp=>{if(prev[pp.code]==null&&String(pp.val||'')!=='')prev[pp.code]={val:pp.val,date:po.date}})});});}catch(e){}
  return defs.map(p=>{
@@ -7258,7 +7259,7 @@ window.orderResultSave=async id=>{const s=store(),o=(s.orders||[]).find(x=>x.id=
   return warn('الطلب لم يُنفَّذ بعد — سجّل «'+((String(o.kind||'')==='rad')?'تم التصوير':'تم سحب العينة')+'» الأول.','النتيجة');
  const tas=[...document.querySelectorAll('textarea[data-ri]')];
  tas.forEach(t=>{const i=+t.getAttribute('data-ri');if(o.items[i])o.items[i].result=t.value.trim()});
- /* 0.442.29: قراءة بنود المعمل وتقييمها تلقائيًا */
+ /* 0.442.30: قراءة بنود المعمل وتقييمها تلقائيًا */
  const pinputs=[...document.querySelectorAll('[data-pi]')];
  const byItem={};
  pinputs.forEach(el=>{const ix=+el.getAttribute('data-pi'),code=el.getAttribute('data-pc');(byItem[ix]=byItem[ix]||{})[code]=String(el.value||'').trim()});
@@ -7301,16 +7302,15 @@ function VOrderResult(id){try{ordResRead(id)}catch(e){}
  const p=pat(s,o.patient);
  const rows=[];let hasParams=false;(o.items||[]).forEach(i=>{
   if(Array.isArray(i.params)&&i.params.length){hasParams=true;
-   i.params.forEach(p=>{const fl=p.flag&&LABFLAG[p.flag]?('<b style="color:'+LABFLAG[p.flag][0]+'">'+esc(LABFLAG[p.flag][1])+'</b>'):'—';
-    rows.push([i.name+' — '+p.name,{html:'<span dir=ltr>'+esc(p.val||'—')+'</span>'},{html:p.unit?('<span dir=ltr>'+esc(p.unit)+'</span>'):'—'},{html:p.type==='num'?('<span dir=ltr>'+num(p.lo)+' – '+num(p.hi)+'</span>'):'—'},{html:fl}])});
-  } else rows.push([i.name,{html:(String(i.result||'').trim()?esc(i.result):'—')},'—','—','—']);
+   i.params.forEach(p=>{const fl=p.flag&&LABFLAG[p.flag]?('<b style="color:'+LABFLAG[p.flag][0]+'">'+esc(LABFLAG[p.flag][1])+'</b>'):'';
+    rows.push([i.name+' — '+p.name,{html:'<span dir=ltr>'+esc(p.val||'—')+'</span>'},{html:p.unit?('<span dir=ltr>'+esc(p.unit)+'</span>'):''},{html:p.type==='num'&&p.lo!=null&&p.hi!=null?('<span dir=ltr>'+num(p.lo)+' – '+num(p.hi)+'</span>'):''},{html:fl}])});
+  } else rows.push([i.name,{html:(String(i.result||'').trim()?esc(i.result):'—')},'','','']);
  });
  return '<div class=crumb><a href="#" onclick="go(\'order-'+o.id+'\');return false">← الطلب</a></div>'
  +PRINT.doc({title:(String(o.kind||'')==='rad'?'نتيجة أشعة':'نتيجة معمل'),sub:'رقم '+o.no,
    meta:['التاريخ : '+fdate(o.date)+(o.self||o.src==='self'?' · <b>طلب شخصي — بدون إحالة طبيب</b>':''),(p?'المريض : <b>'+esc(p.name)+'</b>':''),(p&&p.no?'ملف : '+esc(p.no):''),((p&&(p.age||age(p)))?('السن : '+esc(String(p.age||age(p)))+' · النوع : '+esc(p.sex||'—')):''),(p&&p.phone?'<span dir=ltr>'+esc(demoPhone(p))+'</span>':''),(o.docName?'الطبيب الطالب : '+esc(o.docName):''),('وقت الطلب : '+esc(hhmmAr(o.at||''))),(o.doneAt?'وقت سحب العينة : '+esc(hhmmAr(o.doneAt)):''),(o.techAt?'وقت النتيجة : '+esc(hhmmAr(o.techAt)):'')],
    body:PRINT.tbl(hasParams?[{t:'الفحص',w:'30%'},{t:'النتيجة',w:'14%'},{t:'الوحدة',w:'14%'},{t:'المدى',w:'16%'},{t:'العلامة',w:'14%'}]:[{t:'الفحص',w:'38%'},{t:'النتيجة'}],rows),
-   note:o.resultNote||'',
-   note:(o.resultNote||'')+(typeof qrcode==='function'?('<div style="text-align:left">'+qrSVG('NH|RES|'+o.no+'|'+o.date+'|'+((p||{}).no||''),22)+'</div>'):''),
+   noteHtml:(o.resultNote?('<div>'+esc(o.resultNote)+'</div>'):'')+(typeof qrcode==='function'?('<div style="text-align:left">'+qrSVG('NH|RES|'+o.no+'|'+o.date+'|'+((p||{}).no||''),22)+'</div>'):''),
    signs:['الفني: '+((o.techBy)||'—'),'المراجع / الاستشاري: '+((o.revBy)||'—')]})
  +PRINT.bar('order-'+o.id)}
 
@@ -14002,7 +14002,7 @@ function VPatients(){const s=store();
  /* 0.36.435: «المشتركين فقط» = عضوية سارية الآن (ctStatus === active) — الاسم والسلوك متطابقان */
  const _subOfAct=pid=>_subsL.find(m=>!m.deleted&&+m.patient===+pid&&ctStatus(m)==='active')||null;
  if(patSubsOnly)list=list.filter(p=>!!_subOfAct(p.id));
- /* 0.442.29: فلتر نوع الزيارة — الكل · عيادات · طوارئ · داخلي (محفوظ) */
+ /* 0.442.30: فلتر نوع الزيارة — الكل · عيادات · طوارئ · داخلي (محفوظ) */
  const _vf=patVisitFilter();
  const _erL=(s.er||[]), _adL=(s.admissions||[]);
  const _erOpen=pid=>_erL.some(c=>+c.patient===+pid&&['waiting','in','to_clinic'].includes(String(c.status||'waiting')));
