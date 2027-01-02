@@ -2099,7 +2099,7 @@ function serveStatic(req, res, u) {
 /* ---------- أرقام الفواتير: منع التكرار ---------- */
 /* ---------- 0.36.379: حراس الأمان والترقيم (بيستخدمها الـAPI والفحص الذاتي) ---------- */
 /* الاستعادة: المدير أو المطور — وقت العطل المطور غير موجود، والمدير يجب أن يقدر يرجع بنسخة */
-function canRestore(u) { try { return !!(u && (isAdmin(u) || isDev(u))); } catch (e) { return false; } }
+function canRestore(u) { try { return !!(u && isDev(u)); } catch (e) { return false; } }
 
 /* مسارات البرنامج والقاعدة للمطور فقط */
 function whoamiFor(a, dbVer) {
@@ -2191,7 +2191,7 @@ function serverSelfCheck() {
             'المخالفات: ' + b2.length].concat(b2.slice(0, 6)) });
   /* ٣) صلاحية الاستعادة */
   const b3 = [];
-  if (!canRestore({ role: 'admin' })) b3.push('المدير لا يستطيع الاستعادة');
+  if (canRestore({ role: 'admin' })) b3.push('المدير يستطيع الاستعادة العادية — المطلوب للمطور فقط');
   if (!canRestore({ role: 'dev' })) b3.push('المطور لا يستطيع الاستعادة');
   if (canRestore({ role: 'cashier' })) b3.push('الكاشير يستطيع الاستعادة');
   if (canRestore(null)) b3.push('الاستعادة متاحة من غير دخول');
@@ -2730,7 +2730,8 @@ async function handleApi(req, res, url) {
   /* 0.36.217: العمليات الخطيرة هذه بقت متاحة لأي حساب فتح صفحة المطور بالكود — فقط بعد باسورد حساب المطور mm،
      والتحقق نفسه داخل كل مسار (mmPassOk). باقي /api/update/* و/api/bk/* بعد للمطور فقط. */
   const MM_GATE = ['/api/bk/key/show', '/api/bk/key/regen', '/api/update/rollback', '/api/bk/restore', '/api/bk/restore-upload'];
-  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!(size|sched)$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0) {
+  const ADM_OK = ['/api/bk/run', '/api/bk/emergency/status', '/api/bk/emergency/restore'];
+  if (/^\/api\/(mail|update|service|diag|devices|restore|local|bk\/(?!(size|sched)$)[a-z-]+|backup\/(pathcheck|usb|verify))(\/|$)/.test(p) && !(a && isDev(a.u)) && MM_GATE.indexOf(p) < 0 && ADM_OK.indexOf(p) < 0) {
     return send(res, 403, { ok: false, error: 'الإعدادات هذه للمطور فقط' });
   }
   if (p === '/api/db/use' && m === 'POST') {
@@ -4422,13 +4423,43 @@ function saveGuards(b) { return [].concat(stockGuard(b), apptGuard(b)); }
   }
 
   if (p === '/api/bk/run' && m === 'POST') {
-    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
+    /* 0.442.28: «نسخة الآن» متاحة للمدير — كل نسخة تُسجَّل في التدقيق: مين وامتى وفين */
     const b = await readBody(req);
     const what = String(b.what || 'hourly');
+    if (!(isDev(a.u) || (isAdmin(a.u) && (what === 'daily' || what === 'hourly')))) return send(res, 403, { ok: false, error: 'هذا للمطور فقط' });
     try {
-      if (what === 'hourly') return send(res, 200, { ok: true, r: bkHourly() });
-      if (what === 'daily') return send(res, 200, { ok: true, r: lbSnapshot() });
+      if (what === 'hourly') { const r = bkHourly(); try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'backupNow', 'hourly ' + (r && r.file || '') + ' ok=' + !!(r && r.ok)); } catch (_) { } return send(res, 200, { ok: true, r: r }); }
+      if (what === 'daily') { const r = lbSnapshot(); try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'backupNow', 'daily ' + (r && r.name || '') + ' size=' + (r && r.size || 0) + ' dir=' + (lbCfg().dir || '')); } catch (_) { } return send(res, 200, { ok: true, r: r }); }
       if (what === 'mail') { const r = await mailSendDaily(true); return send(res, 200, { ok: true, r: r }); }
+    } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+  }
+  /* 0.442.28: الاسترجاع الاضطراري — للمدير فقط عندما لا تُفتح قاعدة البيانات، بسبب مكتوب إلزامي ونسخة إنقاذ */
+  if (p === '/api/bk/emergency/status' && m === 'GET') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'للمدير فقط' });
+    let ok = true, why = '';
+    try { const r = st('PRAGMA quick_check').get(); const v = r ? Object.values(r)[0] : ''; ok = (String(v).toLowerCase() === 'ok'); if (!ok) why = 'فحص القاعدة: ' + v; } catch (e) { ok = false; why = 'القاعدة لا تُفتح: ' + e.message; }
+    let rescue = []; try { const rd = path.join(DATA, 'rescue'); if (fs.existsSync(rd)) rescue = fs.readdirSync(rd).sort().slice(-10); } catch (_) { }
+    return send(res, 200, { ok: true, dbOk: ok, why: why, rescue: rescue, emergencyLog: (metaGet('emergencyLog') || []).slice(-10).reverse() });
+  }
+  if (p === '/api/bk/emergency/restore' && m === 'POST') {
+    if (!(isDev(a.u) || isAdmin(a.u))) return send(res, 403, { ok: false, error: 'للمدير فقط' });
+    let ok = true; try { const r = st('PRAGMA quick_check').get(); ok = (String(r ? Object.values(r)[0] : '').toLowerCase() === 'ok'); } catch (e) { ok = false; }
+    if (ok) return send(res, 400, { ok: false, error: 'قاعدة البيانات سليمة — الاسترجاع الاضطراري لا يُستخدم إلا عند تلف القاعدة' });
+    const b = await readBody(req);
+    const reason = String(b.reason || '').trim();
+    if (reason.length < 5) return send(res, 400, { ok: false, error: 'اكتب سبب الاسترجاع (٥ أحرف على الأقل)' });
+    const file = String(b.file || '').trim();
+    if (!file || !fs.existsSync(file)) return send(res, 400, { ok: false, error: 'ملف النسخة غير موجود' });
+    try {
+      const rd = path.join(DATA, 'rescue'); fs.mkdirSync(rd, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      try { fs.copyFileSync(path.join(DATA, 'nahhas.db'), path.join(rd, 'rescue-' + stamp + '.db')); } catch (_) { }
+      const r = bkRestoreBuf(fs.readFileSync(file), b.pass, a.u.u);
+      const ev = { at: nowISO(), by: a.u.u, reason: reason, file: file, rescue: 'rescue-' + stamp + '.db' };
+      metaSet('emergencyLog', (metaGet('emergencyLog') || []).concat([ev]).slice(-50));
+      try { st('INSERT INTO audit(at,u,kind,detail) VALUES(?,?,?,?)').run(nowISO(), a.u.u, 'emergencyRestore', 'reason=' + reason + ' file=' + path.basename(file) + ' rescue=rescue-' + stamp + '.db'); } catch (_) { }
+      log('emergency restore by ' + a.u.u + ': ' + reason + ' from ' + path.basename(file));
+      return send(res, 200, Object.assign({ ok: true, rescue: 'rescue-' + stamp + '.db' }, r));
     } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
   }
 

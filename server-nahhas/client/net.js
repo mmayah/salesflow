@@ -1806,6 +1806,13 @@
 
   /* الرجوع من نسخة */
   function restBody() {
+    var role = ''; try { role = String((window.curUser && curUser() || {}).role || ''); } catch (e) { }
+    if (role !== 'dev') {
+      var h = '<p class=hint>الرجوع من نسخة قديمة <b>لحساب المطور فقط</b> — غير ظاهر للمدير.</p>'
+        + '<div id=nh-emg-box><p class=hint>جارٍ فحص سلامة قاعدة البيانات…</p></div>';
+      setTimeout(function () { try { emgCheck(); } catch (e) { } }, 150);
+      return h;
+    }
     var h = '<p class=hint>الاستعادة <b>لحساب المطور فقط</b> (mm). الخطوات: (١) اختر نسخة من القائمة أدناه، (٢) اضغط «معاينة» لمراجعة تاريخها وعدد السجلات، (٣) اضغط «استعادة» — البرنامج يأخذ <b>نسخة أمان من الوضع الحالي</b> أولًا ويسجّلها، (٤) بعدها تعيد الصفحة التحميل والبيانات ترجع لتاريخ النسخة.</p>';
     h += '<p class=hint style="color:#1F7A3F"><b>الحسابات وكلمات السر لن تتغير:</b> استعادة بيانات المرضى لا ترجّع جدول المستخدمين — من سجّل الدخول يبقى كما هو.</p>';
     h += '<div id=nh-bk-avail><p class=hint>جارٍ تحميل النسخ المتاحة…</p></div>';
@@ -1819,6 +1826,36 @@
     setTimeout(function () { try { bkAvail(); } catch (e) { } }, 120);
     return h;
   }
+  /* 0.442.28: الاسترجاع الاضطراري — يظهر للمدير فقط عندما لا تُفتح قاعدة البيانات */
+  window.emgCheck = async function () {
+    var box = document.getElementById('nh-emg-box'); if (!box) return;
+    try {
+      var r = await req('/api/bk/emergency/status', { timeout: 20000 });
+      if (!r || !r.ok) { box.innerHTML = '<p class=hint>' + clEsc((r && r.error) || 'لا أستطيع فحص القاعدة') + '</p>'; return; }
+      if (r.dbOk) { box.innerHTML = '<p class=hint style="color:#1F7A3F">قاعدة البيانات سليمة — الاسترجاع الاضطراري غير متاح.</p>'; return; }
+      var h = '<div class=warnbox><b>⚠ قاعدة البيانات لا تُفتح:</b> ' + clEsc(r.why || '') + '</div>'
+        + '<p class=hint>الاسترجاع الاضطراري: تُحفظ نسخة من الحالة الحالية في مجلد rescue أولًا، ثم تُستعاد النسخة المختارة. سبب الاسترجاع إلزامي.</p>'
+        + '<p class=hint>ملف النسخة: <input id=emg-file dir=ltr style="width:320px" placeholder="F:\\nahhas-backup\\nahhas-2026-12-10.db.nhbak"></p>'
+        + '<p class=hint>سبب الاسترجاع: <input id=emg-reason style="width:320px" placeholder="مثال: ملف القاعدة تالف بعد انقطاع الكهرباء"></p>'
+        + '<p><button class=add onclick="emgRun(this)">استرجاع اضطراري</button></p><div id=nh-emg-res class=hint></div>';
+      box.innerHTML = h;
+    } catch (e) { box.innerHTML = '<p class=hint>تعذّر الفحص: ' + clEsc(e.message) + '</p>'; }
+  };
+  window.emgRun = async function (btn) {
+    var f = document.getElementById('emg-file'), rs = document.getElementById('emg-reason');
+    var file = f ? String(f.value || '').trim() : '', reason = rs ? String(rs.value || '').trim() : '';
+    var box = document.getElementById('nh-emg-res');
+    if (!file) { if (box) box.innerHTML = 'اكتب مسار ملف النسخة'; return; }
+    if (reason.length < 5) { if (box) box.innerHTML = 'اكتب سبب الاسترجاع (٥ أحرف على الأقل)'; return; }
+    if (!confirm('سيتم حفظ نسخة إنقاذ من الحالة الحالية ثم الاسترجاع من:\n' + file + '\n\nالسبب: ' + reason + '\n\nمتابعة؟')) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الاسترجاع…'; }
+    try {
+      var r = await req('/api/bk/emergency/restore', { method: 'POST', body: JSON.stringify({ file: file, reason: reason }), timeout: 180000 });
+      if (!r || !r.ok) { if (box) box.innerHTML = '<b style="color:#B42318">' + clEsc((r && r.error) || 'فشل') + '</b>'; if (btn) { btn.disabled = false; btn.textContent = 'استرجاع اضطراري'; } return; }
+      if (box) box.innerHTML = '<b style="color:#1F7A3F">تم الاسترجاع ✅</b> · نسخة الإنقاذ: ' + clEsc(r.rescue || '');
+      setTimeout(function () { location.reload(); }, 1500);
+    } catch (e) { if (box) box.innerHTML = '<b style="color:#B42318">' + clEsc(e.message) + '</b>'; if (btn) { btn.disabled = false; btn.textContent = 'استرجاع اضطراري'; } }
+  };
   /* 0.36.437: قائمة النسخ المتاحة + معاينة قبل الاستعادة */
   window.auditBackup = async function (btn) {
     var box = document.getElementById('nh-audit-res');
@@ -2107,7 +2144,7 @@
   };
   window.lbNow = async function () {
     clMsg('بعمل نسخة…');
-    try { var r = await req('/api/local/now', { method: 'POST', body: '{}', timeout: 180000 }); await bkLoad(); clMsg('أُنشئت نسخة ' + ((r.snap && r.snap.day) || '')); }
+    try { var r = await req('/api/bk/run', { method: 'POST', body: JSON.stringify({ what: 'daily' }), timeout: 180000 }); await bkLoad(); var rr = (r && r.r) || {}; clMsg(r && r.ok ? ('أُنشئت نسخة ' + (rr.day || '') + ' · ' + clKb(rr.size || 0)) : ('فشل: ' + ((r && r.error) || ''))); }
     catch (e) { clMsg('فشل: ' + e.message); }
   };
   window.mlSave = async function (ev) {
