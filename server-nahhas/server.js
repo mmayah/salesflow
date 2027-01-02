@@ -540,20 +540,58 @@ function lbSnapshot() {
   lbPrune(BKD, lbCfg().keep);
   return { day: day, size: size, name: name };
 }
-function lbCopy(dir, name) {
-  if (!dir) return { ok: false, err: 'لا يوجد مسار محدد للنسخة' };
+/* 0.442.24: نسخ النسخة اليومية إلى المكان المختار — سبب فشل صريح + بديل backup-fallback + تحقق من السلامة */
+const FB_DIR = () => path.join(DATA, 'backup-fallback');
+function lbErrText(e, dir) {
+  const c = String((e && e.code) || '');
+  if (c === 'ENOENT') return 'المسار غير موجود — الهارد الخارجي غير متصل أو المجلد غير موجود: ' + dir;
+  if (c === 'EACCES' || c === 'EPERM') return 'لا توجد صلاحية كتابة في المسار: ' + dir;
+  if (c === 'ENOSPC') return 'المساحة غير كافية في المسار: ' + dir;
+  if (c === 'EBUSY') return 'المسار مشغول ببرنامج آخر: ' + dir;
+  return 'تعذّر النسخ إلى ' + dir + ': ' + ((e && e.message) || e);
+}
+function lbVerifyFile(fp) {
   try {
-    if (!fs.existsSync(dir)) return { ok: false, err: 'المسار غير موجود (الذاكرة USB غير موصولة؟)' };
-    const src = path.join(BKD, name);
-    if (!fs.existsSync(src)) return { ok: false, err: 'لا يوجد نسخة اليوم' };
-    /* 0.36.107: أي ملف بيتنقل خارج بيتنقل مشفر — لو لقينا ملف قديم مفتوح بيُغلق قبل النقل */
-    let outName = name, buf = fs.readFileSync(src);
+    if (!fs.existsSync(fp)) return { ok: false, err: 'الملف غير موجود بعد الكتابة' };
+    const stt = fs.statSync(fp); if (!stt.size || stt.size < 1000) return { ok: false, err: 'حجم الملف غير معقول (' + stt.size + ' بايت)' };
+    const raw = fs.readFileSync(fp);
+    if (bkkey.isEnc(raw)) { const p = bkkey.open(raw); if (!p || p.length < 1000) return { ok: false, err: 'النسخة مشفرة ولا تُفتح' }; }
+    return { ok: true, err: '', size: stt.size };
+  } catch (e) { return { ok: false, err: 'تعذّر التحقق: ' + e.message }; }
+}
+function lbCopy(dir, name) {
+  if (!String(dir || '').trim()) return { ok: false, err: 'لم يُحدَّد مكان للنسخة بعد — اختر مجلدًا بزر «اختر مجلد»', fallback: false };
+  const src = path.join(BKD, name);
+  let buf = null;
+  try {
+    if (!fs.existsSync(src)) return { ok: false, err: 'لا توجد نسخة اليوم على الخادم بعد', fallback: false };
+    buf = fs.readFileSync(src);
     if (!bkkey.isEnc(buf)) buf = bkkey.seal(buf);
-    if (!/\.nhbak$/i.test(outName)) outName += '.nhbak';
-    fs.writeFileSync(path.join(dir, outName), buf);
+  } catch (e) { return { ok: false, err: 'تعذّر قراءة النسخة: ' + e.message, fallback: false }; }
+  const put = (d) => {
+    let outName = name; if (!/\.nhbak$/i.test(outName)) outName += '.nhbak';
+    const dst = path.join(d, outName);
+    try { fs.mkdirSync(d, { recursive: true }); } catch (e) { throw e; }
+    fs.writeFileSync(dst, buf);
+    return outName;
+  };
+  try {
+    const outName = put(dir);
+    const v = lbVerifyFile(path.join(dir, outName));
     lbPrune(dir, lbCfg().keep);
-    return { ok: true, file: outName, size: buf.length, enc: true };
-  } catch (e) { return { ok: false, err: e.message }; }
+    /* 0.442.24: لو الهارد رجع — ننقل اللي اتعمل في backup-fallback */
+    let moved = 0;
+    try { const fb = FB_DIR(); if (fs.existsSync(fb)) { for (const f of fs.readdirSync(fb).filter(x => BKREX.test(x))) { try { fs.copyFileSync(path.join(fb, f), path.join(dir, f)); fs.rmSync(path.join(fb, f), { force: true }); moved++; } catch (_) { } } if (moved) log('fallback backups moved to ' + dir + ': ' + moved); } } catch (_) { }
+    return { ok: v.ok, err: v.ok ? '' : v.err, file: outName, size: buf.length, enc: true, verified: v.ok, fallback: false, moved: moved };
+  } catch (e) {
+    const why = lbErrText(e, dir);
+    try {
+      const outName = put(FB_DIR());
+      const v = lbVerifyFile(path.join(FB_DIR(), outName));
+      log('الهارد الخارجي غير متاح — تم النسخ على قرص الخادم مؤقتًا: ' + outName + ' (' + why + ')');
+      return { ok: false, err: why, fallback: true, fallbackFile: outName, size: buf.length, verified: v.ok, note: 'الهارد الخارجي غير متاح — تم النسخ على قرص الخادم مؤقتًا' };
+    } catch (e2) { return { ok: false, err: why + ' — وفشل البديل أيضًا: ' + e2.message, fallback: false }; }
+  }
 }
 /* ---------- اختبار استرجاع حقيقي للنسخة الاحتياطية ----------
    يفتح ملف النسخة كقاعدة قراءة فقط، ويقارن عدد الصفوف ورقم النسخة بالحالية.
@@ -783,7 +821,7 @@ function lbTick() {
   const cp = metaGet('lbCopy') || {};
   if (due && c.dir && cp.day !== day) {
     const r = lbCopy(c.dir, last.name);
-    metaSet('lbCopy', { at: nowISO(), day: day, dir: c.dir, ok: r.ok, err: r.err || '' });
+    metaSet('lbCopy', { at: nowISO(), day: day, dir: c.dir, ok: r.ok, err: r.err || '', fallback: !!r.fallback, fallbackFile: r.fallbackFile || '', verified: !!r.verified, size: r.size || 0, file: r.file || '', note: r.note || '' });
     if (!r.ok) log('local backup copy failed:', r.err);
   }
 }
@@ -1273,7 +1311,7 @@ async function ensureDirPath(d) {
 }
 async function pathCheckWork(d) {
   const out = { dir: d, exists: false, dirOk: false, writable: false, free: 0, systemDrive: false, created: false, err: '' };
-  if (!d) { out.err = 'اكتب المسار الأول'; return out; }
+  if (!d) { out.err = 'لم يُحدَّد مسار بعد — اختر مجلدًا بزر «اختر مجلد»'; return out; }
   try {
     out.created = await ensureDirPath(d);
     const stt = await fsp.stat(d);
@@ -2894,7 +2932,7 @@ async function handleApi(req, res, url) {
       const snap = lbSnapshot();
       const c = lbCfg();
       let copy = null;
-      if (c.dir) { const r = lbCopy(c.dir, snap.name); copy = { ok: r.ok, err: r.err || '', dir: c.dir }; metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '' }); }
+      if (c.dir) { const r = lbCopy(c.dir, snap.name); copy = { ok: r.ok, err: r.err || '', dir: c.dir, fallback: !!r.fallback, fallbackFile: r.fallbackFile || '', verified: !!r.verified, size: r.size || 0, note: r.note || '' }; metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '', fallback: !!r.fallback, fallbackFile: r.fallbackFile || '', verified: !!r.verified, size: r.size || 0, file: r.file || '', note: r.note || '' }); }
       return send(res, 200, { ok: true, snap: snap, copy: copy });
     } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
   }
@@ -2927,6 +2965,24 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     return send(res, 200, Object.assign({ ok: true }, await pathCheck(b.dir)));
   }
+  /* 0.442.24: اختيار مجلد من نافذة — قائمة الوحدات والمجلدات */
+  if (p === '/api/fs/dirs' && m === 'GET') {
+    if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'اختيار المجلد للمطور فقط' });
+    const q = new URL(req.url, 'http://x').searchParams;
+    const cur = String(q.get('path') || '').trim();
+    try {
+      if (!cur) {
+        const drives = [];
+        if (process.platform === 'win32') { for (let i = 67; i <= 90; i++) { const dr = String.fromCharCode(i) + ':'; try { if (fs.existsSync(dr + '\\')) drives.push({ name: dr + '\\', path: dr + '\\' }); } catch (_) { } } }
+        else drives.push({ name: '/', path: '/' });
+        return send(res, 200, { ok: true, path: '', dirs: drives, parent: '' });
+      }
+      const stt = fs.statSync(cur); if (!stt.isDirectory()) return send(res, 200, { ok: false, error: 'هذا ليس مجلدًا' });
+      const dirs = fs.readdirSync(cur, { withFileTypes: true }).filter(d => d.isDirectory()).slice(0, 200).map(d => ({ name: d.name, path: path.join(cur, d.name) }));
+      const up = path.dirname(cur); const parent = (up && up !== cur) ? up : '';
+      return send(res, 200, { ok: true, path: cur, dirs: dirs, parent: parent });
+    } catch (e) { return send(res, 200, { ok: false, error: lbErrText(e, cur) }); }
+  }
   if (p === '/api/backup/usb' && m === 'GET') {
     if (!isDev(a.u)) return send(res, 403, { ok: false, error: 'النسخ الاحتياطي للمطور فقط' });
     return send(res, 200, { ok: true, drives: usbDrives(), last: metaGet('usbLast') || null });
@@ -2951,7 +3007,7 @@ async function handleApi(req, res, url) {
     const c = lbCfg(), e = bkEncCfg(), m2 = mailCfg();
     return send(res, 200, {
       ok: true,
-      local: { dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length, list: lbList().slice(-10).map(f => ({ day: f, size: (() => { try { return fs.statSync(path.join(BKD, f)).size; } catch (e) { return 0; } })() })) },
+      local: { dir: c.dir, keep: c.keep, time: c.time, last: metaGet('lbLast') || null, lastErr: metaGet('lbLastErr') || null, copy: metaGet('lbCopy') || null, count: lbList().length, list: lbList().slice(-14).map(f => ({ day: f, size: (() => { try { return fs.statSync(path.join(BKD, f)).size; } catch (e) { return 0; } })(), ok: (() => { const v = metaGet('lbVerify') || {}; if (v.name === f) return !!v.ok; try { return lbVerifyFile(path.join(BKD, f)).ok; } catch (e) { return false; } })(), place: (() => { const cp = metaGet('lbCopy') || {}; return (cp.day === f && cp.ok) ? 'dir' : ((cp.day === f && cp.fallback) ? 'fallback' : ''); })() })) },
       mail: { on: m2.on, host: m2.host, port: m2.port, secure: m2.secure, user: m2.user, to: m2.to, hour: m2.hour, min: m2.min, keep: m2.keep, hasPass: m2.hasPass, last: metaGet('mailLast') || null, test: metaGet('mailTest') || null, log: (metaGet('bkMailLog') || []).slice(-10) },
       enc: { on: e.on, hasPass: !!e.pass },
       verify: metaGet('lbVerify') || null
@@ -2985,8 +3041,8 @@ async function handleApi(req, res, url) {
         let copy = null;
         if (c.dir) {
           const r = lbCopy(c.dir, snap.name);
-          copy = { ok: r.ok, err: r.err || '', dir: c.dir, file: r.file || '', size: r.size || 0, enc: !!r.enc };
-          metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '', file: r.file || '', enc: !!r.enc });
+          copy = { ok: r.ok, err: r.err || '', dir: c.dir, file: r.file || '', size: r.size || 0, enc: !!r.enc, fallback: !!r.fallback, fallbackFile: r.fallbackFile || '', verified: !!r.verified, note: r.note || '' };
+          metaSet('lbCopy', { at: nowISO(), day: snap.day, dir: c.dir, ok: r.ok, err: r.err || '', file: r.file || '', enc: !!r.enc, fallback: !!r.fallback, fallbackFile: r.fallbackFile || '', verified: !!r.verified, size: r.size || 0, note: r.note || '' });
           if (!r.ok) out.ok = false;
         }
         out.local = { snap: snap, verify: { ok: v.ok, rows: v.tables.rec, live: v.live.rec, err: v.err || '' }, copy: copy };

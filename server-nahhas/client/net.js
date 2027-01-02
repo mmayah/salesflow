@@ -1738,7 +1738,7 @@
     h += '<p class=hint>مكان النسخة (فولدر على E: أو F: أو ذاكرة USB):<br><input name=dir dir=ltr style="width:320px" placeholder="F:\\nahhas-backup" value="' + clEsc(L.dir || '') + '"></p>';
     h += '<p class=hint>ميعاد النسخة اليومي: <input type=time name=time dir=ltr value="' + hhmmOf(L.time) + '"> '
       + ' عدد النسخ المحفوظة: <input name=keep type=number min=1 max=60 style="width:70px" value="' + (+L.keep || 14) + '"></p>';
-    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbNow()">💾 أنشئ نسخة الآن</button>'
+    h += '<p><button class=add>حفظ الإعدادات</button> <button type=button class=add grey onclick="lbPickDir()">📁 اختر مجلد</button> <button type=button class=add grey onclick="lbNow()">💾 أنشئ نسخة الآن</button>'
       + ' <button type=button class=add grey onclick="bkPathCheck()">🔍 افحص المكان</button></p>';
     h += '</form>';
     h += '<div id="nh-pc-res" class=hint></div>';
@@ -1750,9 +1750,15 @@
       h += '<p class=hint>عدد النسخ الموجودة: <b>' + (+L.count || 0) + '</b>' + (L.last ? ' · آخرها ' + clDate(L.last.at) + ' · ' + clKb(L.last.size) : '') + '</p>';
     }
     if (L.list && L.list.length) {
-      h += '<table class=grid><tr><th>اليوم</th><th>الحجم</th></tr>'
-        + L.list.slice().reverse().map(function (x) { return '<tr><td dir=ltr>' + clEsc(x.day || '') + '</td><td>' + clKb(x.size) + '</td></tr>'; }).join('') + '</table>';
+      h += '<table class=grid><tr><th>اليوم</th><th>الحجم</th><th>الحالة</th><th>المكان</th></tr>'
+        + L.list.slice().reverse().map(function (x) {
+          var st = x.ok ? '<span style="color:#067647"><b>✅ سليمة</b></span>' : '<span style="color:#B42318"><b>❌ تالفة</b></span>';
+          var pl = x.place === 'fallback' ? 'قرص الخادم (backup-fallback)' : (x.place === 'dir' ? 'المجلد المختار' : '—');
+          return '<tr><td dir=ltr>' + clEsc(x.day || '') + '</td><td>' + clKb(x.size) + '</td><td>' + st + '</td><td>' + clEsc(pl) + '</td></tr>';
+        }).join('') + '</table>';
     }
+    if (L.copy && L.copy.fallback) h += '<p class=hint style="color:#B54708"><b>⚠ ' + clEsc(L.copy.note || 'الهارد الخارجي غير متاح — تم النسخ على قرص الخادم مؤقتًا') + '</b> (' + clEsc(L.copy.fallbackFile || '') + ')</p>';
+    if (L.copy && L.copy.day && !L.copy.ok && L.copy.err) h += '<p class=hint style="color:#B42318"><b>⚠ فشل النسخ إلى المكان المختار:</b> ' + clEsc(L.copy.err) + '</p>';
     if (L.lastErr && L.lastErr.err) h += '<p class=hint>⚠ آخر محاولة فشلت: ' + clEsc(L.lastErr.err) + '</p>';
     return h;
   }
@@ -1965,10 +1971,50 @@
     } catch (e) { bkMsg('nh-bk-res', 'فشلت التجربة: ' + clEsc(e.message)); }
   };
   /* ---------- فحص مكان النسخة ---------- */
+  /* 0.442.24: اختيار مجلد النسخة من نافذة — قائمة وحدات ومجلدات من الخادم */
+  window.lbPickDir = async function () {
+    var d = document.getElementById('nh-dirpick'); if (d) d.remove();
+    d = document.createElement('div'); d.id = 'nh-dirpick';
+    d.style.cssText = 'position:fixed;inset:0;background:#0007;z-index:99999;display:flex;align-items:center;justify-content:center';
+    d.innerHTML = '<div style="background:#fff;border-radius:12px;padding:16px;width:min(560px,92vw);max-height:80vh;overflow:auto;direction:rtl">'
+      + '<h4 style="margin:0 0 8px">اختر مجلد النسخة</h4><div id="nh-dp-path" dir="ltr" style="font-size:13px;opacity:.8;margin-bottom:8px"></div>'
+      + '<div id="nh-dp-list"></div>'
+      + '<p style="margin-top:10px"><button type=button class=add id="nh-dp-ok">اختر هذا المجلد</button> <button type=button class="add grey" id="nh-dp-up">⬆ لأعلى</button> <button type=button class="add grey" id="nh-dp-no">إلغاء</button></p></div>';
+    document.body.appendChild(d);
+    var cur = '';
+    var load = async function (p) {
+      var r = await req('/api/fs/dirs?path=' + encodeURIComponent(p || ''), { timeout: 20000 });
+      var box = document.getElementById('nh-dp-list'); if (!box) return;
+      if (!r || !r.ok) { box.innerHTML = '<p style="color:#B42318">' + clEsc((r && r.error) || 'تعذّر قراءة المجلد') + '</p>'; return; }
+      cur = r.path || '';
+      document.getElementById('nh-dp-path').textContent = cur || 'اختر القرص:';
+      box.innerHTML = (r.dirs || []).map(function (x) {
+        return '<div style="padding:6px 8px;border-bottom:1px solid #eee;cursor:pointer" data-p="' + clEsc(x.path) + '">📁 ' + clEsc(x.name) + '</div>';
+      }).join('') || '<p style="opacity:.7">لا توجد مجلدات فرعية</p>';
+      box.querySelectorAll('[data-p]').forEach(function (el) { el.onclick = function () { load(el.getAttribute('data-p')); }; });
+      d._parent = r.parent || '';
+    };
+    d.querySelector('#nh-dp-up').onclick = function () { if (d._parent) load(d._parent); };
+    d.querySelector('#nh-dp-no').onclick = function () { d.remove(); };
+    d.querySelector('#nh-dp-ok').onclick = async function () {
+      if (!cur) { alert('اختر قرصًا أو مجلدًا أولًا'); return; }
+      var inp = document.querySelector('#nh-lb-body input[name=dir]'); if (inp) inp.value = cur;
+      d.remove();
+      try {
+        var f = new FormData(document.querySelector('#nh-lb-body form'));
+        await req('/api/local', { method: 'POST', body: JSON.stringify({ dir: cur, keep: +f.get('keep') || 14, time: String(f.get('time') || '23:00') }), timeout: 60000 });
+        await bkLoad(); clMsg('حُفظ المسار: ' + cur);
+        await bkPathCheck();
+      } catch (e) { clMsg('تعذّر حفظ المسار: ' + e.message); }
+    };
+    load('');
+  };
   window.bkPathCheck = async function () {
     var box = document.getElementById('nh-pc-res');
     var inp = document.querySelector('#nh-lb-body input[name=dir]');
     var dir = inp ? String(inp.value || '').trim() : '';
+    if (!dir) dir = String((((BK || {}).local) || {}).dir || '').trim();
+    if (inp && !inp.value && dir) inp.value = dir;
     if (box) box.innerHTML = 'بفحص المكان…';
     try {
       var r = await req('/api/backup/pathcheck', { method: 'POST', body: JSON.stringify({ dir: dir }), timeout: 20000 });
