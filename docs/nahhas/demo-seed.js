@@ -217,6 +217,9 @@
         || (D.users || []).filter(function (x) { return x.role !== 'admin' && x.role !== 'dev' && !x.disabled })[0]
         || { u: D.session };
       localStorage.setItem(SK, JSON.stringify({ u: _lim.u, t: Date.now() }));
+      /* 0.442.11: النسخة التجريبية مهيّأة للنسخ الاحتياطي المشفّر وآخر نسخة بتاريخ ووقت */
+      try { if (!localStorage.getItem('nahhas.bkkey')) { var _kb = new Uint8Array(32); crypto.getRandomValues(_kb); var _b64 = ''; for (var _i = 0; _i < _kb.length; _i++) _b64 += String.fromCharCode(_kb[_i]); localStorage.setItem('nahhas.bkkey', btoa(_b64)); }
+        if (!localStorage.getItem('nahhas.backup.at')) localStorage.setItem('nahhas.backup.at', String(Date.now() - 3600000)); } catch (e) {}
       localStorage.setItem('nh.demo', '1');
       localStorage.setItem('nh.demo.ver', DV || '0');
       try { localStorage.setItem('nh.demo.gen', String(window.__NH_DATA_GEN || '')); localStorage.setItem('nh.demo.at', String(Date.now())); } catch (e) {}
