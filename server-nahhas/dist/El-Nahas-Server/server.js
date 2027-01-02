@@ -422,9 +422,21 @@ const nowISO = () => new Date().toISOString();
 /* الكونسول على ويندوز بيفضل ASCII — نطبع إنجليزي فقط، والنص الكامل (بالعربي) يُكتب في data\log.txt */
 const LOGF = path.join(DATA, 'log.txt');
 const asciiOnly = s => String(s).replace(/[^\x20-\x7E\r\n\t]/g, '?');
+/* 0.442.22: تدوير السجل — لو زاد عن 2 ميجا يُنقل إلى logs/server-<وقت>.log ويُحتفظ بآخر 10 ملفات */
+const LOGROT_MAX = 2 * 1024 * 1024;
+const logRotate = () => {
+  try {
+    if (!fs.existsSync(LOGF) || fs.statSync(LOGF).size < LOGROT_MAX) return;
+    const ld = path.join(DATA, 'logs'); fs.mkdirSync(ld, { recursive: true });
+    const d = new Date(); const ts = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0');
+    fs.renameSync(LOGF, path.join(ld, 'server-' + ts + '.log'));
+    const fsx = fs.readdirSync(ld).filter(x => /^server-.*\.log$/.test(x)).sort();
+    while (fsx.length > 10) { try { fs.rmSync(path.join(ld, fsx.shift()), { force: true }); } catch (_) { } }
+  } catch (_) { }
+};
 const log = (...a) => {
   const line = '[' + new Date().toLocaleTimeString('en-GB') + '] ' + a.map(x => (x && x.message) ? x.message : String(x)).join(' ');
-  try { fs.appendFileSync(LOGF, line + '\n', 'utf8'); } catch (_) {}
+  try { logRotate(); fs.appendFileSync(LOGF, line + '\n', 'utf8'); } catch (_) {}
   console.log(asciiOnly(line));
 };
 
@@ -1011,7 +1023,8 @@ function healthReport() {
     snap: { at: snap.at || null, file: snap.file || '', rows: snap.rows || 0 },
     minute: _lastIn(BKD, /^min-.*\.nhbak$/),
     usb: bkDirStatus(),
-    port: (server.address() || {}).port || PORT0
+    port: (server.address() || {}).port || PORT0,
+    srv: { restarts: +(metaGet('srvRestarts') || 0), lastStart: metaGet('srvLastStart') || null, platform: process.platform, node: process.version, pid: process.pid, imgRoot: IMG_ROOT }
   };
   h.alerts = healthAlerts(h);
   h.alertLog = (metaGet('alertLog') || []).slice(-40).reverse();
@@ -4803,6 +4816,21 @@ function adminResetBoot() {
 process.on('uncaughtException', (e) => { try { log('uncaughtException: ' + (e && e.stack || e)); } catch (_) { } });
 process.on('unhandledRejection', (e) => { try { log('unhandledRejection: ' + (e && e.stack || e)); } catch (_) { } });
 /* ---------- الخادم ---------- */
+/* 0.442.22: بث تعريف السيرفر على الشبكة المحلية (UDP) كل ٥ ثواني — الاسم ELNAHAS + المنفذ + الإصدار */
+const DISC_PORT = 41234;
+let _discSock = null;
+function startDiscovery(port) {
+  try {
+    if (_discSock) { try { _discSock.close(); } catch (_) { } _discSock = null; }
+    const dg = require('dgram');
+    _discSock = dg.createSocket({ type: 'udp4', reuseAddr: true });
+    _discSock.on('error', () => { });
+    _discSock.bind(() => { try { _discSock.setBroadcast(true); } catch (_) { } });
+    const send = () => { try { const m = Buffer.from(JSON.stringify({ name: 'ELNAHAS', port: port, ver: APP_VER, at: new Date().toISOString() })); _discSock.send(m, 0, m.length, DISC_PORT, '255.255.255.255', () => { }); } catch (_) { } };
+    send(); setInterval(send, 5000).unref();
+    log('LAN discovery broadcast on udp/' + DISC_PORT + ' port=' + port);
+  } catch (e) { log('discovery failed: ' + e.message); }
+}
 const server = http.createServer((req, res) => {
   /* 0.36.391: req.url غلط (مثل //) كان يرمي TypeError: Invalid URL ويقتل الخادم.
      الطلب غير الصحيحة يرد 400 والخادم يكمل — أي سكانر على الشبكة ما يوقفش المستشفى. */
@@ -4921,6 +4949,36 @@ function sameProductOn(port, cb) {
     req.on('error', () => once(false));
   } catch (e) { once(false); }
 }
+/* 0.442.22: منفذ حر — يجرّب من الرقم المطلوب لفوق، ويكتب الناتج في port.txt */
+function portFree(p) {
+  return new Promise(res => {
+    try { const srv = require('net').createServer(); srv.once('error', () => res(false)); srv.once('listening', () => srv.close(() => res(true))); srv.listen(p, '0.0.0.0'); } catch (e) { res(false); }
+  });
+}
+async function pickFreePort(from) {
+  for (let p = from + 1; p <= from + 40 && p <= 65535; p++) { if (await portFree(p)) return p; }
+  return 0;
+}
+/* 0.442.22: لو العملية اللي ماسكة المنفذ نسخة قديمة من برنامجنا (ويندوز) نقتلها — غير كده لا نلمسها */
+function killOwnOccupant(port) {
+  if (process.platform !== 'win32') return false;
+  try {
+    const cp = require('child_process');
+    const ns = cp.execSync('netstat -ano -p tcp', { encoding: 'utf8', timeout: 8000 });
+    const pids = new Set();
+    ns.split(/\r?\n/).forEach(l => { const m = l.trim().match(/^\S+\s+(\S+):(\d+)\s+\S+\s+LISTENING\s+(\d+)$/i); if (m && +m[2] === +port) pids.add(m[3]); });
+    for (const pid of pids) {
+      if (+pid === process.pid) continue;
+      let path = '', name = '';
+      try { const w = cp.execSync('wmic process where processid=' + pid + ' get ExecutablePath,Name /format:list', { encoding: 'utf8', timeout: 8000 }); const mp = w.match(/ExecutablePath=([^\r\n]+)/); const mn = w.match(/Name=([^\r\n]+)/); path = mp ? mp[1].trim() : ''; name = mn ? mn[1].trim() : ''; } catch (_) { }
+      if (/el-?nahas|nahhas/i.test(path) || /el-?nahas|nahhas/i.test(name)) {
+        try { cp.execSync('taskkill /PID ' + pid + ' /F /T', { timeout: 8000 }); } catch (_) { }
+        return true;
+      }
+    }
+  } catch (_) { }
+  return false;
+}
 function start(port, tries) {
   tries = tries || 0;
   /* 0.36.392: قفل مجلد البيانات — نسختين على نفس القاعدة كانت تفتح على بورت تاني وتعمل تعارض صامت */
@@ -4958,14 +5016,27 @@ function start(port, tries) {
           console.log('\n  البرنامج يعمل بالفعل: http://localhost:' + port + '/\n');
           process.exit(0);
         }
-        /* 0.36.188q: لا يوجد زحلقة لبورت تاني. البورت واحد وثابت — إما نسختنا سارية عليه،
-           أو فيه برنامج تاني واخده وهذا يجب أن يبان للمستخدم بدل ما يتوه. */
-        const msg = 'البورت ' + port + ' مشغول ببرنامج تاني (غير برنامج المستشفى) — غير هشتغل على بورت غيره.';
-        log('!! ' + msg);
-        log('   اقفل البرنامج التي آخذ ' + port + ' وشغّل الخادم تاني، أو غيّر بورت البرنامج التاني.');
-        try { fs.writeFileSync(path.join(DATA, 'last-error.txt'), nowISO() + ' ' + msg + '\n', 'utf8'); } catch (_) { }
-        console.log('\n  ' + msg + '\n');
-        process.exit(3);
+        /* 0.442.22: المنفذ مشغول — أولًا لو ماسكه نسخة قديمة من برنامجنا نقتلها (ويندوز)، وإلا نختار منفذ حر */
+        (async () => {
+          let killed = false;
+          try { killed = killOwnOccupant(port); } catch (_) { }
+          if (killed) {
+            log('أُغلقت نسخة قديمة كانت ماسكة المنفذ ' + port);
+            await new Promise(r => setTimeout(r, 1500));
+            return server.listen(port, '0.0.0.0');
+          }
+          const alt = await pickFreePort(port);
+          if (!alt) {
+            const msg = 'البورت ' + port + ' مشغول ببرنامج تاني ولا يوجد منفذ حر قريب.';
+            log('!! ' + msg);
+            try { fs.writeFileSync(path.join(DATA, 'last-error.txt'), nowISO() + ' ' + msg + '\n', 'utf8'); } catch (_) { }
+            console.log('\n  ' + msg + '\n');
+            process.exit(3);
+          }
+          log('المنفذ ' + port + ' مشغول ببرنامج تاني — تم اختيار المنفذ الحر ' + alt);
+          try { fs.writeFileSync(path.join(ROOT, 'port.txt'), String(alt), 'utf8'); } catch (_) { }
+          start(alt, tries + 1);
+        })();
       });
     }
     console.error('server start failed:', e.message);
@@ -4979,7 +5050,7 @@ function start(port, tries) {
   if (devBoot()) { try { process.exit(0); } catch (e) {} }
   /* 0.36.388: ترحيل uuid مرة واحدة قبل ما الخادم يفتح — لو فشل، الحفظ يُرفض برسالة واضحة */
   try { const _um = uuidBackfill(); if (!_um.ok) log('!! uuid migration failed: ' + _um.err); } catch (e) { log('!! uuid migration crashed: ' + e.message); }
-  const _go = () => server.listen(port, '0.0.0.0');
+  const _go = () => { server.listen(port, '0.0.0.0', () => { startDiscovery(port); try { metaSet('srvRestarts', (+(metaGet('srvRestarts') || 0)) + 1); metaSet('srvLastStart', nowISO()); } catch (_) { } }); };
   /* 0.36.210: حارس النسخة الواحدة — لو فيه نسخة تانية سارية على الجهاز بنقف ونقول مكانها */
   if (process.env.NH_MULTI === '1' || process.argv.indexOf('--multi') > 0) return _go();
   try {
