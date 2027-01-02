@@ -1100,7 +1100,7 @@ body.pos-tiny .pos-mini .pm{height:38px;font-size:12.5px}
    ============================================================ */
 'use strict';
 
-var VERSION = '2.1.78';
+var VERSION = '2.1.79';
 var IS_FILE = (location.protocol === 'file:');
 var HIDE_PHONES = !!(window.__SEED__ && window.__SEED__.hidePhones) && !IS_FILE;
 var BUILD_DATE = '2026-12-24';
@@ -9924,12 +9924,29 @@ SCREENS.dev = function(){
       '<div id="dev-msg" class="tsub" style="margin-top:8px"></div></div>';
     return h;
   }
-  h += '<div class="card"><div class="card-h"><h2>الهوية والفوتر</h2></div>' +
-    '<div class="grid2">' +
+  /* 2.1.79: صفحة المطور مقسومة تبويبات — كل حاجة في مكانها ومش صفحة طويلة */
+  var devTabs = [
+    { id: 'lic', t: 'الترخيص' },
+    { id: 'upd', t: 'التحديث' },
+    { id: 'bk',  t: 'النسخ' },
+    { id: 'srv', t: 'الخادم' },
+    { id: 'log', t: 'السجلات' }
+  ];
+  if (!S.ui.devTab || !devTabs.filter(function(x){ return x.id === S.ui.devTab; }).length) S.ui.devTab = 'lic';
+  var tb = S.ui.devTab;
+  h += '<div class="awgtabs" style="margin-bottom:10px">';
+  devTabs.forEach(function(x){
+    h += '<a class="awgt' + (tb === x.id ? ' on' : '') + '" href="#/dev" data-act="devTab" data-tab="' + x.id + '">' + x.t + '</a>';
+  });
+  h += '</div>';
+
+  if (tb === 'lic'){
+    h += '<div class="card"><div class="card-h"><h2>الهوية والفوتر</h2></div>' +
+      '<div class="grid2">' +
       '<div class="field"><label>اسم المطوّر</label><input class="inp" id="dev-name" value="' + esc(d.name) + '"></div>' +
       '<div class="field"><label>النص/الصيغة</label><input class="inp" id="dev-tag" value="' + esc(d.tag) + '"></div>' +
     '</div>' +
-    '<div class="grid2" style="margin-top:8px">' +
+      '<div class="grid2" style="margin-top:8px">' +
       '<div class="field"><label>رقم التليفون</label><input class="inp" id="dev-phone" dir="ltr" value="' + esc(d.phone) + '"></div>' +
       '<div class="field"><label>إظهار الفوتر</label><select class="inp" id="dev-show"><option value="1"' + (d.show ? ' selected' : '') + '>ظاهر</option><option value="0"' + (d.show ? '' : ' selected') + '>مخفي</option></select></div>' +
     '</div>' +
@@ -9938,9 +9955,25 @@ SCREENS.dev = function(){
       '<input type="file" id="dev-logofile" accept="image/*" class="inp" style="margin-top:6px"></div>' +
     '<div class="devprev" id="dev-prev">' + devSigHTML('p') + '</div>' +
     '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="devSaveFooter">حفظ الفوتر واللوجو</button></div></div>';
+    /* 2.1.72: كلمة سر حساب gama نفسه — هي اللي بتفتح البرنامج على كل الأجهزة ونسخة السيرفر */
+  var gamaRow = (T('signup') || []).filter(function(x){ return String(x.user_name || '').toLowerCase() === 'gama'; })[0];
+    h += '<div class="card"><div class="card-h"><h2>كلمة سر حساب gama</h2></div>' +
+    '<div class="note info">دي كلمة السر اللي بتفتح البرنامج نفسه (ومعاها كل أجهزة نسخة السيرفر) — مش كلمة سر صفحة المطور.</div>' +
+    (gamaRow ? ('<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="gama-p1"></div>' +
+      '<div class="field"><label>تأكيد كلمة السر</label><input class="inp" type="password" id="gama-p2"></div>' +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="gamaSetPass">حفظ كلمة سر gama</button></div>')
+      : '<div class="note warn">حساب gama مش موجود في النسخة دي.</div>') +
+    '</div>';
+    h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
+    '<div class="btn-row"><button class="btn" data-act="devLock">قفل الصفحة</button>' +
+    '<button class="btn danger" data-act="devChangePass">تغيير كلمة سر صفحة المطور</button>' +
+    '<button class="btn" data-act="recoverPass">استرجاع حساب بكود الاسترجاع</button></div>' +
+    '<div class="note info" style="margin-top:8px">الاسترجاع بقى من هنا بس — شاشة الدخول مابقاش فيها أي حاجة ليه.</div></div>';
+  }
 
-  var rows = T('permissions'), tot = Object.keys(T('item')).length;
-  h += '<div class="card"><div class="card-h"><h2>التشخيص</h2></div>' +
+  if (tb === 'upd'){
+    var rows = T('permissions'), tot = Object.keys(T('item')).length;
+    h += '<div class="card"><div class="card-h"><h2>التشخيص</h2></div>' +
     '<div class="list-row"><div class="g"><b>النسخة</b><span>' + VERSION + ' — ' + fmtDate(BUILD_DATE) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>إصدار البرنامج</b><span>' + VERSION + ' — ' + fmtDate(BUILD_DATE) + '</span></div></div>' +
     '<div class="list-row"><div class="g"><b>التخزين</b><span>' + (S.storage === 'idb' ? 'IndexedDB' : S.storage === 'ls' ? 'localStorage' : 'ذاكرة') + '</span></div></div>' +
@@ -9971,25 +10004,54 @@ SCREENS.dev = function(){
       '<b>تحديث من ملف:</b> نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، ثم اختره من هنا. ' +
       'هذا هو المسار المضمون — التنزيل من داخل البرنامج قد يتوقف عند 0% على بعض الأجهزة.' +
     '</div></div>';
+  }
 
-  h += '<div class="card"><div class="card-h"><h2>أمان</h2></div>' +
-    '<div class="btn-row"><button class="btn" data-act="devLock">قفل الصفحة</button>' +
-    '<button class="btn danger" data-act="devChangePass">تغيير كلمة سر صفحة المطور</button>' +
-    '<button class="btn" data-act="recoverPass">استرجاع حساب بكود الاسترجاع</button></div>' +
-    '<div class="note info" style="margin-top:8px">الاسترجاع بقى من هنا بس — شاشة الدخول مابقاش فيها أي حاجة ليه.</div></div>';
+  if (tb === 'bk'){
+    h += '<div class="card"><div class="card-h"><h2>النسخ الاحتياطي</h2></div>' +
+      '<div class="btn-row">' +
+        '<button class="btn primary" data-act="bkNow">نسخة احتياطية الآن</button>' +
+        '<button class="btn" data-act="bkVerify">اختبار استعادة</button>' +
+        '<button class="btn" data-act="backupEnc">نسخة مشفّرة</button>' +
+        '<button class="btn" data-act="backupRestoreEnc">استعادة نسخة مشفّرة</button>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:8px">' +
+        '<button class="btn" data-act="exportSql">تصدير نسخة كاملة</button>' +
+        '<button class="btn" data-act="mirrorExport">تصدير ملف SQLite (.db)</button>' +
+        '<button class="btn" data-act="importSql">استيراد ملف SQL / SQLite</button>' +
+        '<button class="btn" data-act="restoreBackup">الرجوع لنسخة احتياطية</button>' +
+      '</div>' +
+      '<div class="list-row" style="margin-top:10px"><div class="g"><b>النسخ التلقائي</b><span>' +
+        (S.ui.bkLast ? 'آخر نسخة: ' + String(S.ui.bkLast).slice(0, 16).replace('T', ' ') : 'لم تُنشأ نسخة بعد') +
+        ' · كل ' + autobkInfo().every + ' ساعة' +
+        (S.ui.bkVerifyOk === true ? ' · اختبار الاستعادة: ناجح (' + fmt(S.ui.bkVerifyRows || 0) + ' صف)' : (S.ui.bkVerifyOk === false ? ' · اختبار الاستعادة: فشل' : '')) +
+      '</span></div></div></div>';
+  }
 
-  /* 2.1.72: كلمة سر حساب gama نفسه — هي اللي بتفتح البرنامج على كل الأجهزة ونسخة السيرفر */
-  var gamaRow = (T('signup') || []).filter(function(x){ return String(x.user_name || '').toLowerCase() === 'gama'; })[0];
-  h += '<div class="card"><div class="card-h"><h2>كلمة سر حساب gama</h2></div>' +
-    '<div class="note info">دي كلمة السر اللي بتفتح البرنامج نفسه (ومعاها كل أجهزة نسخة السيرفر) — مش كلمة سر صفحة المطور.</div>' +
-    (gamaRow ? ('<div class="field"><label>كلمة السر الجديدة</label><input class="inp" type="password" id="gama-p1"></div>' +
-      '<div class="field"><label>تأكيد كلمة السر</label><input class="inp" type="password" id="gama-p2"></div>' +
-      '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="gamaSetPass">حفظ كلمة سر gama</button></div>')
-      : '<div class="note warn">حساب gama مش موجود في النسخة دي.</div>') +
-    '</div>';
+  if (tb === 'srv'){
+    h += '<div class="card"><div class="card-h"><h2>الخادم والأجهزة</h2></div>' +
+      '<div class="list-row"><div class="g"><b>وضع التشغيل</b><span>' + (typeof SRV !== 'undefined' && SRV.on ? 'سيرفر — البيانات على جهاز الكاشير' : 'جهاز واحد') + '</span></div></div>' +
+      '<div class="list-row"><div class="g"><b>الأجهزة دلوقتي</b><span id="dev-clients">' + (typeof SRV !== 'undefined' && SRV.on ? 'بيقرأ…' : '—') + '</span></div></div>' +
+      (typeof SRV !== 'undefined' && SRV.on ? '<div class="list-row"><div class="g"><b>عنوان السيرفر</b><span dir="ltr">' + esc(String(SRV.base || '')) + '</span></div></div>' : '') +
+      '<div class="note info" style="margin-top:10px;line-height:1.6">' +
+        '<b>تحديث من ملف:</b> نزّل ملف التثبيت <b>Shop-Setup-x.y.z.exe</b> من صفحة الإصدارات بالمتصفح، ثم اختره من تاب «التحديث». ' +
+        'هذا هو المسار المضمون — التنزيل من داخل البرنامج قد يتوقف عند 0% على بعض الأجهزة.' +
+      '</div></div>';
+  }
+
+  if (tb === 'log'){
+    h += '<div class="card"><div class="card-h"><h2>السجلات والتقارير</h2></div>' +
+      '<div class="btn-row">' +
+        '<button class="btn" data-act="go" data-route="auditlog">سجل التدقيق</button>' +
+        '<button class="btn" data-act="go" data-route="selfcheck">الفحص الذاتي</button>' +
+        '<button class="btn" data-act="go" data-route="dups">تقرير التكرارات</button>' +
+      '</div>' +
+      '<div class="note info" style="margin-top:8px">سجل التدقيق بيسجل كل عملية حسّاسة ومين عملها وامتى — من غير أي كلمات سر.</div></div>';
+  }
+
   try { setTimeout(devClientsRefresh, 80); } catch(e){}
   return h;
 };
+ACT.devTab = function(d){ S.ui.devTab = String((d && d.tab) || 'lic'); save(); render(); };
 ACT.devSetPass = function(){
   var p1 = (document.getElementById('dev-p1').value || ''), p2 = (document.getElementById('dev-p2').value || '');
   if (p1.length < 4) return toast('كلمة السر قصيرة (4 حروف على الأقل)', 'warn');
@@ -13731,6 +13793,10 @@ function quoteBarHTML(){
    زرار جنب كل زرار تحديث، وشاشة «الجديد في النسخة X» أول فتح بعد التحديث مرة واحدة.
    الصياغة بلغة المستخدم: إيه اللي بقى أحسن في شغله، مش مصطلحات تقنية. */
 var CHANGELOG = [
+  { v: '2.1.79', items: [
+    'صفحة المطور بقت تبويبات: الترخيص · التحديث · النسخ · الخادم · السجلات — كل حاجة في مكانها بدل صفحة طويلة.',
+    'زرار «الجديد إيه؟» جنب التحديث، وشاشة «الجديد في النسخة» أول فتح بعد التحديث.'
+  ] },
   { v: '2.1.78', items: [
     'زرار «الجديد إيه؟» جنب زرار تحديث البرنامج — بتشوف اللي اتغير قبل ما تحدّث.',
     'أول ما تفتح البرنامج بعد أي تحديث، شاشة مرة واحدة بتقول الجديد بلغة مفهومة.',
